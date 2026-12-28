@@ -11,11 +11,11 @@ npm test
 npm start
 ```
 
-Open http://127.0.0.1:8080. No dependencies, Cloudflare account or internet requests are needed for local play. The navigation prototype saves the campaign state locally in the browser. Change the seed to generate a different universe, select a star, travel, land, move to adjacent passable surface hexes, write a survey note, return to the landing zone and launch. Export save for backup/inspection. Starting a new campaign replaces local progress after confirmation.
+Open http://127.0.0.1:8080. No dependencies, Cloudflare account or internet requests are needed for local play. The navigation prototype saves the campaign state locally in the browser. Change the seed to generate a different three-armed spiral galaxy with an inaccessible central core, select a star, travel, land, move to adjacent passable surface hexes, write a survey note, return to the landing zone and launch. Export save for backup/inspection. Starting a new campaign replaces local progress after confirmation.
 
 ## Architecture
 
-- `public/lib/world.js`: deterministic generator. A string universe seed, explicit generator version and hierarchical coordinate keys derive independent random streams for star systems, orbital planets and planetary surface tiles. At most 91 galaxy hexes and 127 surface cells are generated per view; only the selected planet surface needs to be constructed.
+- `public/lib/world.js`: deterministic generator. A string universe seed, explicit generator version and hierarchical coordinate keys derive independent random streams for star systems, orbital planets and planetary surface tiles. At most 331 galaxy hexes and 127 surface cells are generated per view; only the selected planet surface needs to be constructed.
 - `public/lib/campaign.js`: shared command validation, movement, visits and notes. Commands update campaign revision and never mutate base geography. Browser uses the module in local mode; server uses the same module authoritatively.
 - `public/app.js`: flat vector hex map and navigation UI. No asset images, animation libraries or remote APIs.
 - `src/worker.js`: separate Cloudflare Worker with one SQLite-backed Durable Object per campaign. Includes initial campaign creation, authoritative state fetch and revision-checked mutation. Default API is disabled and browser remains local-only; do not expose the development API publicly until authenticated player/GM roles are in place.
@@ -34,4 +34,4 @@ Install the declared Wrangler development dependency with `npm install`, then ru
 4. Alien species and professions, comedic mission generator, crew stations and ship-to-ship game rules.
 5. GM editing tools for authored changes; save import/versioned migrations, campaign export and backups.
 
-Keep generation version 1 compatible forever; introduce a new version for changed geometry. Pin each campaign to its original generator version. Persist campaign seed, discoveries and authored changes rather than each unvisited hex. A small campaign can use one Durable Object; only split by system if measured usage justifies it. No live Cloudflare requests are required for this starter.
+Generator v2 is the default for new campaigns: a seeded three-armed spiral, a 19-hex inaccessible galactic core, and a deterministic outer-arm starting system. Existing generator-v1 campaigns retain their exact original maps and remain playable. Keep old generation versions compatible; introduce a new version for changed geometry. Pin each campaign to its original generator version. Persist campaign seed, discoveries and authored changes rather than each unvisited hex. A small campaign can use one Durable Object; only split by system if measured usage justifies it. No live Cloudflare requests are required for this starter.

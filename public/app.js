@@ -1,11 +1,11 @@
-import {galaxy,system,surface,distance,key} from './lib/world.js';
+import {galaxy,system,surface,distance,key,supportsGenerator} from './lib/world.js';
 import {newCampaign,applyCommand,tileKey} from './lib/campaign.js';
 const $=id=>document.getElementById(id);
 const STORAGE="project-galaxy:local-campaign:v1";
 const NS="http://www.w3.org/2000/svg";
 const colours={"Landing zone":"#ad9e67",Grassland:"#436f54",Forest:"#285c43",Hills:"#6b7653",Water:"#215275",Sand:"#9b8050",Dunes:"#98725a",Rock:"#626a75",Salt:"#a09a8a",Ice:"#6184a6",Snow:"#a5b6c1",Ash:"#777078",Lava:"#9b3d26",Basalt:"#423a4c",Island:"#557d5b",Reef:"#38878a",Dust:"#8b7875",Crater:"#4c4a58",Ridge:"#80718a",Fungus:"#825590",Moss:"#607951",Bog:"#435e54"};
 let state,view,selection,planetPick;
-try {state=JSON.parse(localStorage.getItem(STORAGE)); if(!state||state.schemaVersion!==1||state.generatorVersion!==1) state=null;} catch {state=null;}
+try {state=JSON.parse(localStorage.getItem(STORAGE)); if(!state||state.schemaVersion!==1||!supportsGenerator(state.generatorVersion)) state=null;} catch {state=null;}
 if(!state) state=newCampaign("Galaxy-001");
 view=state.location.planetId?"surface":"galaxy";
 selection=state.location.systemId;
@@ -20,19 +20,19 @@ function nav(next){view=next;selection=state.location.systemId;planetPick=null;r
 function svgNode(type,attrs={}){const e=document.createElementNS(NS,type);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,String(v));return e}
 function hexMap(tiles,isSurface){
  const svg=svgNode("svg",{viewBox:"-360 -325 720 650",role:"group","aria-label":isSurface?"Planet surface hex map":"Galaxy hex map"});
- const size=isSurface?27:32;
+ const size=isSurface?27:state.generatorVersion===1?32:17;
  for(const tile of tiles){
   const x=size*Math.sqrt(3)*(tile.q+tile.r/2),y=size*1.5*tile.r;
   const occupied=isSurface||tile.star;
   const loc=state.location,current=isSurface?tile.q===loc.q&&tile.r===loc.r:tile.id===loc.systemId;
   const selected=!isSurface&&tile.id===selection;
   const visited=isSurface?state.visits[tileKey(loc.planetId,tile.q,tile.r)]:state.visits[tile.id];
-  const g=svgNode("g",{class:"hex"+(current?" current":"")+(selected?" selected":"")+(isSurface&&tile.blocked?" blocked":"")});
+  const g=svgNode("g",{class:"hex"+(current?" current":"")+(selected?" selected":"")+(isSurface&&tile.blocked?" blocked":"")+(!isSurface&&tile.region==="core"?" core":"")});
   const points=Array.from({length:6},(_,i)=>{const a=(60*i-30)*Math.PI/180;return (x+size*.96*Math.cos(a))+","+(y+size*.96*Math.sin(a))}).join(" ");
-  const fill=isSurface?(colours[tile.terrain]||"#334d64"):(tile.star?(visited?"#245764":"#183a53"):"#0d2334");
+  const fill=isSurface?(colours[tile.terrain]||"#334d64"):(tile.region==="core"?"#171421":tile.star?(visited?"#245764":"#29566b"):tile.region==="arm"?"#152e42":"#0b1a29");
   g.append(svgNode("polygon",{points,fill}));
-  const label=isSurface?tile.terrain+" • "+tile.id+(tile.poi?" • "+tile.poi:""):(tile.star?tile.star.name+" • "+tile.star.type:"Deep space");
-  const title=svgNode("title");title.textContent=label;g.append(title);
+  const label=isSurface?tile.terrain+" • "+tile.id+(tile.poi?" • "+tile.poi:""):(tile.region==="core"?"Galactic core • Inaccessible":tile.star?tile.star.name+" • "+tile.star.type:tile.region==="arm"?"Spiral arm • Empty space":"Deep space");
+  const title=svgNode("title");title.textContent=label;g.append(title);if(!isSurface&&tile.region==="core"){g.setAttribute("aria-label",label);g.setAttribute("aria-disabled","true")}
   if(occupied){
    g.setAttribute("role","button");g.setAttribute("tabindex","0");g.setAttribute("aria-label",label);
    const activate=()=>{if(isSurface){if(!current)run({type:"move",q:tile.q,r:tile.r})}else{selection=tile.id;render()}};
@@ -44,18 +44,18 @@ function hexMap(tiles,isSurface){
  return svg;
 }
 function showGalaxy(map,info){
- const cells=galaxy(state.seed);
+ const cells=galaxy(state.seed,state.generatorVersion);
  map.append(hexMap(cells,false));
- const s=system(state.seed,selection)||system(state.seed,state.location.systemId);
+ const s=system(state.seed,selection,state.generatorVersion)||system(state.seed,state.location.systemId,state.generatorVersion);
  info.append(make("p","SELECT A STAR","eyebrow"),make("h2",s.star.name),make("p",s.star.type+" • "+s.planets.length+" planets","subtle"));
  const buttons=make("div",undefined,"stack");
  buttons.append(action(s.id===state.location.systemId?"View system":"Travel to system",()=>{
  if(s.id===state.location.systemId||run({type:"travel",systemId:s.id}))nav("system");
  },Boolean(state.location.planetId)));
- info.append(buttons,make("p","Travel is unrestricted between discovered or visible star systems in this first prototype.","subtle"));
+ info.append(buttons,make("p",state.generatorVersion===1?"Legacy galaxy (v1). Start a new campaign for spiral generation.":"Spiral arms contain all navigable star systems. The dark galactic core is inaccessible.","subtle"));
 }
 function showSystem(map,info){
- const s=system(state.seed,state.location.systemId);
+ const s=system(state.seed,state.location.systemId,state.generatorVersion);
  const list=make("div",undefined,"planet-list");
  for(const p of s.planets){const b=action("",()=>{planetPick=p.id;render()});b.classList.toggle("active",planetPick===p.id);const name=make("span");name.append(make("span","◉","planet-symbol"),document.createTextNode(p.name));b.append(name,make("span",p.biome,"planet-sub"));list.append(b)}
  map.append(make("p","ORBITAL CHART","eyebrow"),make("h2",s.star.name),list);
@@ -64,7 +64,7 @@ function showSystem(map,info){
  if(p){const b=action("Land on planet",()=>{if(run({type:"land",planetId:p.id}))nav("surface")},Boolean(state.location.planetId));info.append(b)}
 }
 function showSurface(map,info){
- const loc=state.location,p=surface(state.seed,loc.systemId,loc.planetId);
+ const loc=state.location,p=surface(state.seed,loc.systemId,loc.planetId,state.generatorVersion);
  if(!p){nav("system");return}
  map.append(hexMap(p.tiles,true));
  const tile=p.tiles.find(t=>t.q===loc.q&&t.r===loc.r);
@@ -77,7 +77,7 @@ function showSurface(map,info){
 }
 function render(){
  $("seed").value=state.seed;$("revision").textContent="Revision "+state.revision;
- $("location").textContent=state.location.planetId||system(state.seed,state.location.systemId).star.name;
+ $("location").textContent=state.location.planetId||system(state.seed,state.location.systemId,state.generatorVersion).star.name;
  $("surface").hidden=!state.location.planetId;
  $("galaxy").disabled=Boolean(state.location.planetId);$("system").disabled=Boolean(state.location.planetId);
  for(const name of ["galaxy","system","surface"])$(name).classList.toggle("active",view===name);

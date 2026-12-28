@@ -20,7 +20,9 @@ test("browser UI entry point: navigate, land, move, note, launch, export",async(
  await import("../public/app.js");
  const btn=(root,label)=>find(root,e=>e.tagName==="button"&&e.textContent===label);
  const hexCount=root=>root.children.flatMap(e=>e.tagName==="svg"?e.children:[]).length;
- assert.equal(hexCount(elements.view),91);
+ assert.equal(hexCount(elements.view),331);
+ const core=find(elements.view,e=>e.attributes?.["aria-label"]==="Galactic core • Inaccessible");
+ assert.ok(core);assert.equal(core.attributes.role,undefined);assert.equal(core.attributes["aria-disabled"],"true");
  btn(elements.info,"View system").click();
  const first=find(elements.view,e=>e.className==="planet-list").children[0];first.click();
  btn(elements.info,"Land on planet").click();
@@ -42,5 +44,5 @@ test("browser UI entry point: navigate, land, move, note, launch, export",async(
  assert.equal(download,"project-galaxy-save.json");
  assert.deepEqual(JSON.parse(await saveUrl.text()),state());
  elements.galaxy.click();
- assert.equal(hexCount(elements.view),91);
+ assert.equal(hexCount(elements.view),331);
 });
