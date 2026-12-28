@@ -1,8 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {createHash} from "node:crypto";
-import {galaxy,system,planet,surface,hexes,distance,seedHash,rng,GALAXY_RADIUS,SURFACE_RADIUS,CORE_RADIUS,startingSystemId} from "../public/lib/world.js";
-import {newCampaign,applyCommand,tileKey} from "../public/lib/campaign.js";
+import {galaxy as generateGalaxy,system as generateSystem,planet as generatePlanet,surface as generateSurface,hexes,distance,seedHash,rng,GALAXY_RADIUS,SURFACE_RADIUS,CORE_RADIUS,startingSystemId as start} from "../public/lib/world.js";
+import {newCampaign as createCampaign,applyCommand,tileKey} from "../public/lib/campaign.js";
+const galaxy=(s,v=2)=>generateGalaxy(s,v),system=(s,id,v=2)=>generateSystem(s,id,v),planet=(s,id,p,v=2)=>generatePlanet(s,id,p,v),surface=(s,id,p,v=2)=>generateSurface(s,id,p,v),startingSystemId=(s,v=2)=>start(s,v),newCampaign=s=>createCampaign(s,2);
 const seed="Galaxy-001";
 const home=startingSystemId(seed);
 const cmd=(s,type,extra={})=>applyCommand(s,{type,revision:s.revision,...extra});
